@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using AuthX.Api.Data;
 using AuthX.Api.Models;
+using BCrypt.Net;
+using System.Security.Cryptography;
 
 namespace AuthX.Api.Controllers;
 
@@ -14,6 +16,34 @@ public class AuthController : ControllerBase
     {
         _context = context;
     }
+
+    private string GenerateSecureToken()
+    {
+        return Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+    }
+
+    private bool IsWeakPassword(string password)
+{
+    if (string.IsNullOrWhiteSpace(password))
+        return true;
+
+    if (password.Length < 8)
+        return true;
+
+    if (!password.Any(char.IsUpper))
+        return true;
+
+    if (!password.Any(char.IsLower))
+        return true;
+
+    if (!password.Any(char.IsDigit))
+        return true;
+
+    if (!password.Any(ch => !char.IsLetterOrDigit(ch)))
+        return true;
+
+    return false;
+}
 
     private void AddAuditLog(int? userId, string action, string resource, string? resourceId)
     {
@@ -33,6 +63,15 @@ public class AuthController : ControllerBase
     [HttpPost("register")]
     public IActionResult Register([FromBody] User user)
     {
+        if (IsWeakPassword(user.Password))
+        {
+            return BadRequest(new
+            {
+                message = "Password must have at least 8 characters, uppercase, lowercase, digit and special character"
+            });
+    }
+        user.Password = BCrypt.Net.BCrypt.HashPassword(user.Password);
+
         _context.Users.Add(user);
         _context.SaveChanges();
 
@@ -48,17 +87,41 @@ public class AuthController : ControllerBase
 
         if (user == null)
         {
-            AddAuditLog(null, "LOGIN_FAILED_USER_NOT_FOUND", "auth", request.Email);
-            return NotFound(new { message = "User not found" });
+            AddAuditLog(null, "LOGIN_FAILED", "auth", request.Email);
+            return Unauthorized(new { message = "Invalid credentials" });
         }
 
-        if (user.Password != request.Password)
+        if (user.LockoutUntil != null && user.LockoutUntil > DateTime.UtcNow)
         {
-            AddAuditLog(user.Id, "LOGIN_FAILED_WRONG_PASSWORD", "auth", user.Id.ToString());
-            return Unauthorized(new { message = "Wrong password" });
+            AddAuditLog(user.Id, "LOGIN_BLOCKED", "auth", user.Id.ToString());
+            return StatusCode(429, new { message = "Too many failed attempts. Try again later." });
         }
 
-        user.SessionToken = $"token-{user.Id}";
+        if (!BCrypt.Net.BCrypt.Verify(request.Password, user.Password))
+        {
+            user.FailedLoginAttempts++;
+
+            if (user.FailedLoginAttempts >= 5)
+            {
+                user.LockoutUntil = DateTime.UtcNow.AddMinutes(1);
+                AddAuditLog(user.Id, "LOGIN_LOCKED", "auth", user.Id.ToString());
+            }
+            else
+            {
+                AddAuditLog(user.Id, "LOGIN_FAILED", "auth", user.Id.ToString());
+            }
+
+            _context.SaveChanges();
+
+            return Unauthorized(new { message = "Invalid credentials" });
+        }
+
+        user.FailedLoginAttempts = 0;
+        user.LockoutUntil = null;
+
+        // v2 secure: token random, nepredictibil
+        user.SessionToken = GenerateSecureToken();
+
         _context.SaveChanges();
 
         AddAuditLog(user.Id, "LOGIN_SUCCESS", "auth", user.Id.ToString());
@@ -75,25 +138,25 @@ public class AuthController : ControllerBase
     {
         var user = _context.Users.FirstOrDefault(u => u.Email == request.Email);
 
-        if (user == null)
+        if (user == null || user.SecurityAnswer != request.SecurityAnswer)
         {
-            AddAuditLog(null, "FORGOT_PASSWORD_USER_NOT_FOUND", "auth", request.Email);
-            return NotFound(new { message = "User not found" });
+            AddAuditLog(null, "FORGOT_PASSWORD_FAILED", "auth", request.Email);
+
+            return Ok(new
+            {
+                message = "If the account exists, a reset token was generated"
+            });
         }
 
-        if (user.SecurityAnswer != request.SecurityAnswer)
-        {
-            AddAuditLog(user.Id, "FORGOT_PASSWORD_WRONG_SECURITY_ANSWER", "auth", user.Id.ToString());
-            return Unauthorized(new { message = "Wrong security answer" });
-        }
-
-        var token = $"reset-{user.Id}";
+        var token = GenerateSecureToken();
 
         var resetToken = new PasswordResetToken
         {
             UserId = user.Id,
             Token = token,
-            Used = false
+            Used = false,
+            CreatedAt = DateTime.UtcNow,
+            ExpiresAt = DateTime.UtcNow.AddMinutes(10)
         };
 
         _context.PasswordResetTokens.Add(resetToken);
@@ -116,8 +179,24 @@ public class AuthController : ControllerBase
 
         if (resetToken == null)
         {
-            AddAuditLog(null, "RESET_PASSWORD_INVALID_TOKEN", "auth", request.Token);
-            return BadRequest(new { message = "Invalid token" });
+            AddAuditLog(null, "RESET_PASSWORD_INVALID_TOKEN", "auth", "invalid-token");
+            return BadRequest(new { message = "Invalid or expired token" });
+        }
+
+        if (resetToken.Used || resetToken.ExpiresAt < DateTime.UtcNow)
+        {
+            AddAuditLog(resetToken.UserId, "RESET_PASSWORD_EXPIRED_OR_USED_TOKEN", "auth", resetToken.UserId.ToString());
+            return BadRequest(new { message = "Invalid or expired token" });
+        }
+
+        if (IsWeakPassword(request.NewPassword))
+        {
+            AddAuditLog(resetToken.UserId, "RESET_PASSWORD_WEAK_PASSWORD", "auth", resetToken.UserId.ToString());
+
+            return BadRequest(new
+            {
+                message = "Password must have at least 8 characters, uppercase, lowercase, digit and special character"
+            });
         }
 
         var user = _context.Users.FirstOrDefault(u => u.Id == resetToken.UserId);
@@ -125,10 +204,13 @@ public class AuthController : ControllerBase
         if (user == null)
         {
             AddAuditLog(resetToken.UserId, "RESET_PASSWORD_USER_NOT_FOUND", "auth", resetToken.UserId.ToString());
-            return BadRequest(new { message = "User not found" });
+            return BadRequest(new { message = "Invalid or expired token" });
         }
 
-        user.Password = request.NewPassword;
+        user.Password = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
+
+        resetToken.Used = true;
+
         _context.SaveChanges();
 
         AddAuditLog(user.Id, "RESET_PASSWORD_SUCCESS", "auth", user.Id.ToString());

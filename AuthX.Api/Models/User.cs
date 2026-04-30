@@ -18,4 +18,8 @@ public class User
     public string SecurityAnswer { get; set; } = "blue";
 
     public string? SessionToken { get; set; }
+
+    public int FailedLoginAttempts { get; set; } = 0;
+
+    public DateTime? LockoutUntil { get; set; }
 }

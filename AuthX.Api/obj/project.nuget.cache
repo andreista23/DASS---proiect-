@@ -1,9 +1,10 @@
 {
   "version": 2,
-  "dgSpecHash": "kk2MDRdOxM0=",
+  "dgSpecHash": "j7ooAp6sK5Q=",
   "success": true,
   "projectFilePath": "/home/andrei_stanica/AuthX/AuthX.Api/AuthX.Api.csproj",
   "expectedPackageFiles": [
+    "/home/andrei_stanica/.nuget/packages/bcrypt.net-next/4.1.0/bcrypt.net-next.4.1.0.nupkg.sha512",
     "/home/andrei_stanica/.nuget/packages/humanizer.core/2.14.1/humanizer.core.2.14.1.nupkg.sha512",
     "/home/andrei_stanica/.nuget/packages/microsoft.aspnetcore.openapi/8.0.26/microsoft.aspnetcore.openapi.8.0.26.nupkg.sha512",
     "/home/andrei_stanica/.nuget/packages/microsoft.bcl.asyncinterfaces/6.0.0/microsoft.bcl.asyncinterfaces.6.0.0.nupkg.sha512",

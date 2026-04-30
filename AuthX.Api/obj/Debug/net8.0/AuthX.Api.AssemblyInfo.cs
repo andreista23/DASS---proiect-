@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("AuthX.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+9b233c683accd2aa9c1a264b560c9aa1de59408c")]
 [assembly: System.Reflection.AssemblyProductAttribute("AuthX.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("AuthX.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
