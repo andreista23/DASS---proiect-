@@ -1,0 +1,39 @@
+{
+  "Version": 1,
+  "Hash": "hemAbhFVySUw5D80TvTC73Rm4Sh6IATJVuDUpr6fIyA=",
+  "Source": "AuthX.Api",
+  "BasePath": "_content/AuthX.Api",
+  "Mode": "Default",
+  "ManifestType": "Build",
+  "ReferencedProjectsConfiguration": [],
+  "DiscoveryPatterns": [
+    {
+      "Name": "AuthX.Api/wwwroot",
+      "Source": "AuthX.Api",
+      "ContentRoot": "/home/andrei_stanica/AuthX/AuthX.Api/wwwroot/",
+      "BasePath": "_content/AuthX.Api",
+      "Pattern": "**"
+    }
+  ],
+  "Assets": [
+    {
+      "Identity": "/home/andrei_stanica/AuthX/AuthX.Api/wwwroot/index.html",
+      "SourceId": "AuthX.Api",
+      "SourceType": "Discovered",
+      "ContentRoot": "/home/andrei_stanica/AuthX/AuthX.Api/wwwroot/",
+      "BasePath": "_content/AuthX.Api",
+      "RelativePath": "index.html",
+      "AssetKind": "All",
+      "AssetMode": "All",
+      "AssetRole": "Primary",
+      "AssetMergeBehavior": "PreferTarget",
+      "AssetMergeSource": "",
+      "RelatedAsset": "",
+      "AssetTraitName": "",
+      "AssetTraitValue": "",
+      "CopyToOutputDirectory": "Never",
+      "CopyToPublishDirectory": "PreserveNewest",
+      "OriginalItemSpec": "wwwroot/index.html"
+    }
+  ]
+}

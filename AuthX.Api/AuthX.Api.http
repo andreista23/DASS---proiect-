@@ -1,0 +1,6 @@
+@AuthX.Api_HostAddress = http://localhost:5229
+
+GET {{AuthX.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

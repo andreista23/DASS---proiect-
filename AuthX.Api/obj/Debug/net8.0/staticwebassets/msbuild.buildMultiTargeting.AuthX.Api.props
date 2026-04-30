@@ -1,0 +1,3 @@
+﻿<Project>
+  <Import Project="../build/AuthX.Api.props" />
+</Project>

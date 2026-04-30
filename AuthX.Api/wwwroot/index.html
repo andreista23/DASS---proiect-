@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>AuthX Demo</title>
+</head>
+<body>
+  <h1>AuthX - Vulnerable Login Demo</h1>
+
+  <h2>Register</h2>
+  <input id="regEmail" placeholder="Email">
+  <input id="regPassword" placeholder="Password">
+  <input id="regSecurityAnswer" placeholder="Security answer">
+  <button onclick="register()">Register</button>
+
+  <h2>Login</h2>
+  <input id="loginEmail" placeholder="Email">
+  <input id="loginPassword" placeholder="Password">
+  <button onclick="login()">Login</button>
+
+  <h2>Profile</h2>
+  <input id="token" placeholder="Session token">
+  <button onclick="profile()">Get Profile</button>
+
+  <h2>Forgot Password</h2>
+  <input id="forgotEmail" placeholder="Email">
+  <input id="forgotAnswer" placeholder="Security answer">
+  <button onclick="forgotPassword()">Generate Reset Token</button>
+
+  <h2>Reset Password</h2>
+  <input id="resetToken" placeholder="Reset token">
+  <input id="newPassword" placeholder="New password">
+  <button onclick="resetPassword()">Reset Password</button>
+
+  <h2>Output</h2>
+  <pre id="output"></pre>
+
+  <script>
+    const api = "/api/Auth";
+
+    function show(data) {
+      document.getElementById("output").textContent =
+        typeof data === "string" ? data : JSON.stringify(data, null, 2);
+    }
+
+    async function register() {
+      const res = await fetch(`${api}/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: document.getElementById("regEmail").value,
+          password: document.getElementById("regPassword").value,
+          securityAnswer: document.getElementById("regSecurityAnswer").value
+        })
+      });
+      show(await res.json());
+    }
+
+    async function login() {
+      const res = await fetch(`${api}/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: document.getElementById("loginEmail").value,
+          password: document.getElementById("loginPassword").value
+        })
+      });
+
+      const data = await res.json();
+      show(data);
+
+      if (data.token) {
+        document.getElementById("token").value = data.token;
+      }
+    }
+
+    async function profile() {
+      const res = await fetch(`${api}/profile`, {
+        headers: {
+          token: document.getElementById("token").value
+        }
+      });
+      show(await res.json());
+    }
+
+    async function forgotPassword() {
+      const res = await fetch(`${api}/forgot-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: document.getElementById("forgotEmail").value,
+          securityAnswer: document.getElementById("forgotAnswer").value
+        })
+      });
+      show(await res.json());
+    }
+
+    async function resetPassword() {
+      const res = await fetch(`${api}/reset-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          token: document.getElementById("resetToken").value,
+          newPassword: document.getElementById("newPassword").value
+        })
+      });
+      show(await res.json());
+    }
+  </script>
+</body>
+</html>
